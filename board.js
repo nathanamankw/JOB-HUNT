@@ -1,5 +1,6 @@
 // The notice board: loads matched jobs and links each one to the tracker.
 import { track, untrack, recordFor } from "./app.js";
+import { keep } from "./lib/match.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -101,7 +102,9 @@ function render() {
 }
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
-const results = new Map();
+const CACHE = "job-hunt:feeds";
+const results = new Map(read(CACHE));
+const recent = (job) => Date.now() - Date.parse(job.posted) < 45 * 864e5;
 
 // Feeds arrive at different speeds, so the board redraws as each one lands.
 function combine() {
@@ -129,11 +132,15 @@ function combine() {
 
 async function load() {
   let pending = FEEDS.length;
+  if (results.size) combine();
   await Promise.all(FEEDS.map(async (url) => {
     try {
       const response = await fetch(url);
       if (!response.ok) throw new Error(response.status);
-      results.set(url, await response.json());
+      const next = await response.json();
+      const complete = next.failed.length === 0 && next.total > 0;
+      next.jobs = keep(results.get(url)?.jobs.filter(recent), next.jobs, complete);
+      results.set(url, next);
     } catch {
       // Keep what was loaded before; the other feeds still show.
     }
@@ -145,6 +152,11 @@ async function load() {
       $("status").textContent = "Could not load jobs. Try Refresh in a minute.";
     }
   }));
+  try {
+    localStorage.setItem(CACHE, JSON.stringify([...results]));
+  } catch {
+    // Storage is full: the board still works, it just loads from the network next time.
+  }
   localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen, ...feed.jobs.map((j) => j.id)])].slice(-10000)));
 }
 

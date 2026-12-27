@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
 import { clean, merge, withStatus, sameJob } from "./tracker.js";
-import { match, place, shortlist } from "./lib/match.js";
+import { match, place, shortlist, keep } from "./lib/match.js";
 import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
@@ -86,4 +86,10 @@ test("a tracked job is recognised from another source", () => {
   const record = { id: "a", link: "https://x.test/1", company: "Acme", title: "Analyst" };
   assert.ok(sameJob(record, { id: "b", company: "acme", title: "analyst" }));
   assert.ok(!sameJob(record, { id: "b", link: "https://x.test/2", company: "Acme", title: "Consultant" }));
+});
+
+test("a failed refresh does not shrink the list", () => {
+  const before = [{ id: "1" }, { id: "2" }];
+  assert.deepEqual(keep(before, [], false).map((j) => j.id), ["1", "2"]);
+  assert.deepEqual(keep(before, [{ id: "3" }], true).map((j) => j.id), ["3"]);
 });
