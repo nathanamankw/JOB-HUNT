@@ -1,6 +1,7 @@
 // The notice board: loads matched jobs and links each one to the tracker.
 import { track, untrack, recordFor } from "./app.js";
 import { keep } from "./lib/match.js";
+import snapshot from "./lib/snapshot.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -89,13 +90,13 @@ function render() {
   if ($("f-sort").value === "fit") jobs.sort((a, b) => b.score - a.score);
   $("listings").replaceChildren(...jobs.map(item));
 
-  if (!feed.updated) return;
+  if (!feed.jobs.length) return;
   $("count-jobs").textContent = feed.jobs.filter(isOpen).length;
   const fresh = jobs.filter(isNew).length;
   $("status").textContent = [
     `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
     fresh ? `${fresh} new since your last visit` : "",
-    `checked ${new Date(feed.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+    feed.updated ? `checked ${new Date(feed.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "saved list",
     feed.failed.length ? `${feed.failed.length} sources unavailable` : "",
     feed.adzuna ? "" : "Adzuna not connected yet",
   ].filter(Boolean).join(" · ");
@@ -103,7 +104,10 @@ function render() {
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
 const CACHE = "job-hunt:feeds";
-const results = new Map(read(CACHE));
+// Start from the saved lists so the board is full while the slower feeds are still loading.
+const SAVED = { "/api/jobs": "employers", "/api/adzuna": "adzuna", "/api/jobbank": "jobbank", "/api/workday": "workday" };
+const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: snapshot[group], failed: [] }]));
+for (const [url, result] of read(CACHE)) results.set(url, result);
 const recent = (job) => Date.now() - Date.parse(job.posted) < 45 * 864e5;
 
 // Feeds arrive at different speeds, so the board redraws as each one lands.
@@ -119,7 +123,7 @@ function combine() {
     });
   feed = {
     jobs,
-    updated: loaded.map((r) => r.updated).sort().at(-1),
+    updated: loaded.map((r) => r.updated).filter(Boolean).sort().at(-1),
     failed: loaded.flatMap((r) => r.failed),
     adzuna: results.get("/api/adzuna")?.adzuna ?? true,
   };
