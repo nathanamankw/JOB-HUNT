@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARDS, GROUPS, PLACES } from "./searches.js";
 import { clean, merge, withStatus, sameJob } from "./tracker.js";
-import { match, place, shortlist, keep, byPriority } from "./lib/match.js";
+import { match, place, shortlist, keep, byPriority, yearsOf } from "./lib/match.js";
 import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
@@ -117,4 +117,15 @@ test("the wider field and role lists match, senior and 5+ year roles do not", ()
 test("plain software development is left out, testing is not", () => {
   assert.equal(match({ ...posting, title: "Software Engineer (Python)" }), null);
   assert.ok(match({ ...posting, title: "Software Developer in Test" }));
+});
+
+test("years of experience are read from descriptions", () => {
+  assert.equal(yearsOf("1-2 years of experience in analytics"), 1);
+  assert.equal(yearsOf("Minimum of three (3) years' related experience"), 3);
+  assert.equal(yearsOf("3+ yrs experience; 1 year of SQL experience"), 3);
+  assert.equal(yearsOf("We have been in business for 20 years."), null);
+  assert.equal(match({ ...posting, text: "2 years of experience" }).entry, true);
+  assert.equal(match({ ...posting, text: "4 years of experience" }).entry, false);
+  assert.equal(match({ ...posting, title: "Intermediate Business Analyst" }).years, 3);
+  assert.equal(match(match({ ...posting, text: "3 years of experience" })).years, 3);
 });

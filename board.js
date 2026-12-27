@@ -51,6 +51,9 @@ function remove(job) {
   render();
 }
 
+const experienceOf = (job) => (job.years === null || job.years === undefined ? (job.entry ? "Entry level" : "Experience not stated") : job.years === 0 ? "No experience needed" : `${job.years}+ ${job.years === 1 ? "year" : "years"}`);
+const fitsExperience = (job, choice) => choice === "all" || (choice === "confirmed" ? job.entry : !(job.years > 2));
+
 function item(job) {
   const saved = Boolean(recordFor(job));
   const title = el("div", {}, el("strong", { textContent: job.title }));
@@ -70,7 +73,7 @@ function item(job) {
       title,
       el("span", { textContent: `${job.company} · ${job.location}` }),
       el("small", { className: "muted" },
-        `Posted ${ago(job.posted)} · ${job.area} · via `,
+        `Posted ${ago(job.posted)} · ${experienceOf(job)} · ${job.area} · via `,
         job.source === "Adzuna"
           ? el("a", { className: "adzuna", href: "https://www.adzuna.ca", target: "_blank", rel: "noopener", textContent: "Adzuna" })
           : job.source,
@@ -96,7 +99,7 @@ function render() {
   const where = $("f-where").value;
   const oldest = Date.now() - Number($("f-age").value) * 864e5;
   const jobs = feed.jobs.filter(
-    (j) => isOpen(j) && (!area || j.area === area) && (!where || (where === "top" ? TIERS[j.where] === 0 : j.where === where)) && Date.parse(j.posted) >= oldest,
+    (j) => isOpen(j) && fitsExperience(j, $("f-exp").value) && (!area || j.area === area) && (!where || (where === "top" ? TIERS[j.where] === 0 : j.where === where)) && Date.parse(j.posted) >= oldest,
   );
   const sort = $("f-sort").value;
   if (sort === "priority") jobs.sort(byPriority);
@@ -104,7 +107,7 @@ function render() {
   $("listings").replaceChildren(...(sort === "priority" ? withHeadings(jobs) : jobs.map(item)));
 
   if (!feed.jobs.length) return;
-  $("count-jobs").textContent = feed.jobs.filter(isOpen).length;
+  $("count-jobs").textContent = feed.jobs.filter((j) => isOpen(j) && fitsExperience(j, $("f-exp").value)).length;
   const fresh = jobs.filter(isNew).length;
   $("status").textContent = [
     `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
@@ -116,7 +119,7 @@ function render() {
 }
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
-const CACHE = "job-hunt:feeds2";
+const CACHE = "job-hunt:feeds3";
 // Start from the saved lists so the board is full while the slower feeds are still loading.
 const SAVED = { "/api/jobs": "employers", "/api/adzuna": "adzuna", "/api/jobbank": "jobbank", "/api/workday": "workday" };
 const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: shortlist(snapshot[group]), failed: [] }]));
@@ -177,7 +180,7 @@ async function load() {
   localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen, ...feed.jobs.map((j) => j.id)])].slice(-10000)));
 }
 
-for (const id of ["f-area", "f-where", "f-age", "f-sort"]) $(id).onchange = render;
+for (const id of ["f-area", "f-where", "f-exp", "f-age", "f-sort"]) $(id).onchange = render;
 $("refresh").onclick = load;
 document.addEventListener("tracker-change", render);
 $("undo").querySelector("button").onclick = () => {
