@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BOARDS, GROUPS, PLACES } from "./searches.js";
 import { clean, merge, withStatus, sameJob } from "./tracker.js";
 import { match, place, shortlist, keep, byPriority, yearsOf } from "./lib/match.js";
-import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
+import { workdayDate, parseJobBank, jobBankYears, adzunaPlace } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
@@ -125,9 +125,9 @@ test("years of experience are read from descriptions", () => {
   assert.equal(yearsOf("3+ yrs experience; 1 year of SQL experience"), 3);
   assert.equal(yearsOf("We have been in business for 20 years."), null);
   assert.equal(match({ ...posting, text: "2 years of experience" }).entry, true);
-  assert.equal(match({ ...posting, text: "4 years of experience" }).entry, false);
-  assert.equal(match({ ...posting, title: "Intermediate Business Analyst" }).years, 3);
-  assert.equal(match(match({ ...posting, text: "3 years of experience" })).years, 3);
+  assert.equal(match({ ...posting, text: "3 years of experience" }), null);
+  assert.equal(match({ ...posting, title: "Intermediate Business Analyst" }), null);
+  assert.equal(match(match({ ...posting, text: "2 years of experience" })).years, 2);
 });
 
 test("a year in a title is not a sign of an entry role", () => {
@@ -137,4 +137,20 @@ test("a year in a title is not a sign of an entry role", () => {
   assert.equal(match({ ...posting, title: "Junior Business Analyst" }).entry, true);
   assert.equal(match({ ...posting, title: "Behaviour Analyst" }), null);
   assert.equal(match({ ...posting, text: "Five (5) years recent related experience in a consultant position (Essential)" }), null);
+});
+
+test("a source can vouch for the level, but stated years win", () => {
+  const plainTitle = { ...posting, title: "Business Analyst" };
+  assert.equal(match(plainTitle).entry, false);
+  assert.equal(match({ ...plainTitle, mentions: "1–2 years" }).entry, true);
+  assert.equal(match({ ...plainTitle, junior: true }).entry, true);
+  assert.equal(match({ ...plainTitle, junior: true, text: "5 years of experience" }), null);
+});
+
+test("Job Bank's experience line is read", () => {
+  const page = (text) => `<p property="experienceRequirements qualification"> <span>${text}</span></p>`;
+  assert.equal(jobBankYears(page("2 years to less than 3 years")), 2);
+  assert.equal(jobBankYears(page("7 months to less than 1 year")), 0);
+  assert.equal(jobBankYears(page("5 years or more")), 5);
+  assert.equal(jobBankYears("<p>none</p>"), null);
 });

@@ -53,10 +53,12 @@ function remove(job) {
 
 function experienceOf(job) {
   if (job.years != null) return job.years === 0 ? "No experience needed" : `Asks ${job.years}+ ${job.years === 1 ? "year" : "years"}`;
+  if (job.mentions) return `Mentions ${job.mentions}`;
+  if (job.junior) return "Listed as entry level";
   if (job.full) return job.entry ? "Junior title, no years stated" : "No years stated";
   return job.entry ? "Junior title, years not checked" : "Years not checked: open to confirm";
 }
-const fitsExperience = (job, choice) => choice === "all" || (choice === "confirmed" ? job.entry : !(job.years > 2));
+const fitsExperience = (job, choice) => choice === "all" || job.entry;
 
 function item(job) {
   const saved = Boolean(recordFor(job));
@@ -123,7 +125,7 @@ function render() {
 }
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
-const CACHE = "job-hunt:feeds4";
+const CACHE = "job-hunt:feeds5";
 // Start from the saved lists so the board is full while the slower feeds are still loading.
 const SAVED = { "/api/jobs": "employers", "/api/adzuna": "adzuna", "/api/jobbank": "jobbank", "/api/workday": "workday" };
 const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: shortlist(snapshot[group]), failed: [] }]));
@@ -162,8 +164,9 @@ async function load() {
       const response = await fetch(url);
       if (!response.ok) throw new Error(response.status);
       const next = await response.json();
-      const complete = next.failed.length === 0 && next.total > 0;
-      next.jobs = keep(results.get(url)?.jobs.filter(recent), next.jobs, complete);
+      // Adzuna's searches only return the newest matches, so its list builds up over time.
+      const complete = url !== "/api/adzuna" && next.failed.length === 0 && next.total > 0;
+      next.jobs = keep(results.get(url)?.jobs.filter(recent), next.jobs, complete).filter((j) => !next.tooMany?.includes(j.id));
       results.set(url, next);
     } catch {
       // Keep what was loaded before; the other feeds still show.
