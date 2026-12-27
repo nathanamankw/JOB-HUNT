@@ -113,3 +113,8 @@ test("the wider field and role lists match, senior and 5+ year roles do not", ()
   assert.equal(match({ ...posting, text: "Requires 7+ years of relevant experience." }), null);
   assert.ok(match({ ...posting, text: "We have served clients for 10 years. 1-3 years of experience." }));
 });
+
+test("plain software development is left out, testing is not", () => {
+  assert.equal(match({ ...posting, title: "Software Engineer (Python)" }), null);
+  assert.ok(match({ ...posting, title: "Software Developer in Test" }));
+});
