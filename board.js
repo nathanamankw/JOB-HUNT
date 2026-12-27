@@ -85,6 +85,7 @@ function render() {
   $("listings").replaceChildren(...jobs.map(item));
 
   if (!feed.updated) return;
+  $("count-jobs").textContent = feed.jobs.filter((j) => !hidden.has(j.id)).length;
   const fresh = jobs.filter(isNew).length;
   $("status").textContent = [
     `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
@@ -95,7 +96,7 @@ function render() {
   ].filter(Boolean).join(" · ");
 }
 
-const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday"];
+const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
 const results = new Map();
 
 // Feeds arrive at different speeds, so the board redraws as each one lands.

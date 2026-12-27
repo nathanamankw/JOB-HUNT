@@ -5,12 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Job Hunt</title>
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="board.js"></script>
 </head>
 <body>
+  <header>
+    <div class="bar">
+      <h1>Job<span>Hunt</span></h1>
+      <div class="stats">
+        <p class="stat"><strong id="count-jobs">–</strong> jobs</p>
+        <p class="stat filled"><strong id="count-applied">0</strong> applied</p>
+        <button type="button" id="theme"></button>
+      </div>
+    </div>
+  </header>
   <main>
-    <h1>Job Hunt</h1>
 
     <section>
       <h2>Jobs for you</h2>

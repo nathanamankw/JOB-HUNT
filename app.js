@@ -123,6 +123,7 @@ function render() {
   const shown = jobs.filter((j) => filter === "All" || j.status === filter).reverse();
   $("jobs").replaceChildren(...shown.map(row));
   $("empty").hidden = shown.length > 0;
+  $("count-applied").textContent = jobs.filter((j) => j.applied).length;
   document.dispatchEvent(new Event("tracker-change"));
 }
 
