@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
 import { clean, merge, withStatus } from "./tracker.js";
 import { match, place, shortlist } from "./lib/match.js";
-import { workdayDate, parseJobBank } from "./lib/sources.js";
+import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
@@ -75,4 +75,9 @@ test("wider roles match without letting in unrelated ones", () => {
   for (const title of ["IT Support Technician", "Help Desk Agent", "Compensation Analyst", "Project Coordinator"])
     assert.ok(match({ ...posting, title }), title);
   for (const title of ["Security Guard", "HVAC Technician", "Sales Associate"]) assert.equal(match({ ...posting, title }), null, title);
+});
+
+test("Adzuna locations are shortened", () => {
+  assert.equal(adzunaPlace({ area: ["Canada", "Ontario", "Ottawa region"], display_name: "Ottawa, Ottawa region" }), "Ottawa, ON");
+  assert.equal(adzunaPlace({ area: ["Canada"], display_name: "Canada" }), "Canada");
 });
