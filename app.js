@@ -123,7 +123,19 @@ function render() {
   const shown = jobs.filter((j) => filter === "All" || j.status === filter).reverse();
   $("jobs").replaceChildren(...shown.map(row));
   $("empty").hidden = shown.length > 0;
+  document.dispatchEvent(new Event("tracker-change"));
 }
+
+// Used by the job board. A job already tracked keeps its notes and never moves back to "Saved".
+export function track(posting, status) {
+  const old = jobs.find((j) => j.id === posting.id);
+  if (old && (status === "Saved" || old.status !== "Saved")) return;
+  const job = clean(old || posting);
+  const dated = withStatus({ ...job, status }, status, today());
+  save(old ? jobs.map((j) => (j.id === old.id ? dated : j)) : [...jobs, dated]);
+}
+
+export const statusOf = (id) => jobs.find((j) => j.id === id)?.status;
 
 form.onsubmit = (event) => {
   event.preventDefault();

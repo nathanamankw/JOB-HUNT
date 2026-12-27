@@ -1,0 +1,113 @@
+// The notice board: loads matched jobs and links each one to the tracker.
+import { track, statusOf } from "./app.js";
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+const SEEN = "job-hunt:seen";
+const HIDDEN = "job-hunt:hidden";
+const read = (key) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || [];
+  } catch {
+    return [];
+  }
+};
+
+// "New" means not on the board during an earlier visit. The first visit marks nothing.
+const seen = new Set(read(SEEN));
+const firstVisit = seen.size === 0;
+const hidden = new Set(read(HIDDEN));
+let feed = { jobs: [], failed: [] };
+
+const isNew = (job) => !firstVisit && !seen.has(job.id);
+
+function ago(date) {
+  const hours = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 36e5));
+  if (hours < 24) return hours <= 1 ? "1 hour ago" : `${hours} hours ago`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+function item(job) {
+  const status = statusOf(job.id);
+  const title = el("div", {}, el("strong", { textContent: job.title }));
+  if (isNew(job)) title.append(el("span", { className: "new", textContent: "New" }));
+
+  const apply = el("a", { className: "apply", href: job.link, target: "_blank", rel: "noopener noreferrer", textContent: "View and apply" });
+  apply.onclick = () => track(job, "Saved");
+
+  const actions = el("div", { className: "actions" }, apply);
+  if (status && status !== "Saved") {
+    actions.append(el("span", { className: "muted", textContent: status }));
+  } else {
+    actions.append(el("button", { type: "button", textContent: "I applied", onclick: () => track(job, "Applied") }));
+    actions.append(el("button", {
+      type: "button",
+      textContent: "Hide",
+      onclick: () => {
+        hidden.add(job.id);
+        localStorage.setItem(HIDDEN, JSON.stringify([...hidden]));
+        render();
+      },
+    }));
+  }
+
+  return el(
+    "li",
+    {},
+    el("div", { className: "info" },
+      title,
+      el("span", { textContent: `${job.company} · ${job.location}` }),
+      el("small", { className: "muted", textContent: `Posted ${ago(job.posted)} · ${job.area} · via ${job.source}` }),
+    ),
+    actions,
+  );
+}
+
+function render() {
+  const area = $("f-area").value;
+  const where = $("f-where").value;
+  const oldest = Date.now() - Number($("f-age").value) * 864e5;
+  const jobs = feed.jobs.filter(
+    (j) => !hidden.has(j.id) && (!area || j.area === area) && (!where || j.where === where) && Date.parse(j.posted) >= oldest,
+  );
+  if ($("f-sort").value === "fit") jobs.sort((a, b) => b.score - a.score);
+  $("listings").replaceChildren(...jobs.map(item));
+
+  if (!feed.updated) return;
+  const fresh = jobs.filter(isNew).length;
+  $("status").textContent = [
+    `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
+    fresh ? `${fresh} new since your last visit` : "",
+    `checked ${new Date(feed.updated).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+    feed.failed.length ? `${feed.failed.length} sources unavailable` : "",
+    feed.adzuna ? "" : "Adzuna not connected yet",
+  ].filter(Boolean).join(" · ");
+}
+
+async function load() {
+  try {
+    const response = await fetch("/api/jobs");
+    if (!response.ok) throw new Error(response.status);
+    feed = await response.json();
+    const areas = [...new Set(feed.jobs.map((j) => j.area))].sort();
+    const chosen = $("f-area").value;
+    $("f-area").replaceChildren(new Option("All areas", ""), ...areas.map((a) => new Option(a, a)));
+    $("f-area").value = areas.includes(chosen) ? chosen : "";
+    render();
+    localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen, ...feed.jobs.map((j) => j.id)])].slice(-3000)));
+  } catch {
+    $("status").textContent = "Could not load jobs. Try Refresh in a minute.";
+  }
+}
+
+for (const id of ["f-area", "f-where", "f-age", "f-sort"]) $(id).onchange = render;
+$("refresh").onclick = load;
+document.addEventListener("tracker-change", render);
+load();
+setInterval(load, 15 * 60 * 1000);

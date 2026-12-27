@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
 import { clean, merge, withStatus } from "./tracker.js";
+import { match, place, shortlist } from "./lib/match.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
@@ -30,4 +31,26 @@ test("import updates by id without removing anything", () => {
   const b = clean({ id: "2", title: "B", company: "y" });
   const out = merge([a, b], [{ ...a, title: "A2" }, null]);
   assert.deepEqual(out.map((j) => j.title), ["A2", "B"]);
+});
+
+const posting = { title: "Junior Risk Analyst", company: "Acme", location: "Toronto, ON", link: "https://x.test/1", posted: new Date().toISOString() };
+
+test("matching keeps entry roles in Ontario or remote Canada", () => {
+  assert.equal(match(posting).area, "Cyber and risk");
+  assert.equal(match({ ...posting, title: "Data Analyst", location: "Remote - Canada" }).where, "remote");
+  for (const title of ["Senior Data Analyst", "Business Analyst II", "Risk Manager", "Data Analyst Intern", "Account Executive"])
+    assert.equal(match({ ...posting, title }), null, title);
+});
+
+test("locations outside Ontario and Canada-eligible remote are dropped", () => {
+  assert.equal(place("Ontario, CA"), null);
+  assert.equal(place("London, UK"), null);
+  assert.equal(place("Remote - US", true), null);
+  assert.equal(place("Vancouver, Canada"), null);
+  assert.equal(place("Canada"), "remote");
+});
+
+test("shortlist drops old and duplicate postings", () => {
+  const old = { ...posting, title: "Data Analyst", posted: "2000-01-01" };
+  assert.equal(shortlist([posting, { ...posting }, old]).length, 1);
 });
