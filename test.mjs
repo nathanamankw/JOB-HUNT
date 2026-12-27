@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
 import { clean, merge, withStatus } from "./tracker.js";
 import { match, place, shortlist } from "./lib/match.js";
-import { workdayDate } from "./lib/sources.js";
+import { workdayDate, parseJobBank } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
@@ -62,4 +62,17 @@ test("Workday ages become dates", () => {
   assert.equal(workdayDate("Posted 3 Days Ago", now).slice(0, 10), "2026-01-28");
   assert.equal(workdayDate("Posted 30+ Days Ago", now).slice(0, 10), "2025-12-02");
   assert.equal(workdayDate("", now), "");
+});
+
+test("Job Bank entries are read from the feed", () => {
+  const [job] = parseJobBank(`<feed><entry><title type="html"><![CDATA[systems analyst]]></title>
+    <link rel="alternate" href="https://www.jobbank.gc.ca/jobsearch/jobposting/123"/><updated>2026-01-02T10:00:00Z</updated>
+    <summary type="html"><![CDATA[<strong>Location:</strong> North York (ON)  <br /><strong>Employer:</strong> A &amp; B<br />]]></summary></entry></feed>`);
+  assert.deepEqual([job.id, job.title, job.company, job.location], ["jb-123", "Systems analyst", "A & B", "North York, ON"]);
+});
+
+test("wider roles match without letting in unrelated ones", () => {
+  for (const title of ["IT Support Technician", "Help Desk Agent", "Compensation Analyst", "Project Coordinator"])
+    assert.ok(match({ ...posting, title }), title);
+  for (const title of ["Security Guard", "HVAC Technician", "Sales Associate"]) assert.equal(match({ ...posting, title }), null, title);
 });

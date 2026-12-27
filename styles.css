@@ -36,3 +36,4 @@ details[open] summary { margin-bottom: 12px; }
 #listings .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 .new { font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 0 7px; margin-left: 8px; }
 .apply { padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); text-decoration: none; }
+.adzuna { display: inline-block; min-width: 116px; min-height: 23px; }

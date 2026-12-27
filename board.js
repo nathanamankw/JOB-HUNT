@@ -63,7 +63,12 @@ function item(job) {
     el("div", { className: "info" },
       title,
       el("span", { textContent: `${job.company} · ${job.location}` }),
-      el("small", { className: "muted", textContent: `Posted ${ago(job.posted)} · ${job.area} · via ${job.source}` }),
+      el("small", { className: "muted" },
+        `Posted ${ago(job.posted)} · ${job.area} · via `,
+        job.source === "Adzuna"
+          ? el("a", { className: "adzuna", href: "https://www.adzuna.ca", target: "_blank", rel: "noopener", textContent: "Adzuna" })
+          : job.source,
+      ),
     ),
     actions,
   );
@@ -90,20 +95,52 @@ function render() {
   ].filter(Boolean).join(" · ");
 }
 
+const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank"];
+const results = new Map();
+
+// Feeds arrive at different speeds, so the board redraws as each one lands.
+function combine() {
+  const loaded = [...results.values()];
+  const keys = new Set();
+  const jobs = loaded
+    .flatMap((r) => r.jobs)
+    .sort((a, b) => Date.parse(b.posted) - Date.parse(a.posted))
+    .filter((j) => {
+      const key = `${j.company}|${j.title}|${j.location}`.toLowerCase();
+      return !keys.has(key) && keys.add(key);
+    });
+  feed = {
+    jobs,
+    updated: loaded.map((r) => r.updated).sort().at(-1),
+    failed: loaded.flatMap((r) => r.failed),
+    adzuna: results.get("/api/adzuna")?.adzuna ?? true,
+  };
+  const areas = [...new Set(jobs.map((j) => j.area))].sort();
+  const chosen = $("f-area").value;
+  $("f-area").replaceChildren(new Option("All areas", ""), ...areas.map((a) => new Option(a, a)));
+  $("f-area").value = areas.includes(chosen) ? chosen : "";
+  render();
+}
+
 async function load() {
-  try {
-    const response = await fetch("/api/jobs");
-    if (!response.ok) throw new Error(response.status);
-    feed = await response.json();
-    const areas = [...new Set(feed.jobs.map((j) => j.area))].sort();
-    const chosen = $("f-area").value;
-    $("f-area").replaceChildren(new Option("All areas", ""), ...areas.map((a) => new Option(a, a)));
-    $("f-area").value = areas.includes(chosen) ? chosen : "";
-    render();
-    localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen, ...feed.jobs.map((j) => j.id)])].slice(-3000)));
-  } catch {
-    $("status").textContent = "Could not load jobs. Try Refresh in a minute.";
-  }
+  let pending = FEEDS.length;
+  await Promise.all(FEEDS.map(async (url) => {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(response.status);
+      results.set(url, await response.json());
+    } catch {
+      // Keep what was loaded before; the other feeds still show.
+    }
+    pending -= 1;
+    if (results.size) {
+      combine();
+      if (pending) $("status").textContent += " · still loading more…";
+    } else if (!pending) {
+      $("status").textContent = "Could not load jobs. Try Refresh in a minute.";
+    }
+  }));
+  localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen, ...feed.jobs.map((j) => j.id)])].slice(-10000)));
 }
 
 for (const id of ["f-area", "f-where", "f-age", "f-sort"]) $(id).onchange = render;
