@@ -1,5 +1,5 @@
 // The notice board: loads matched jobs and links each one to the tracker.
-import { track, statusOf } from "./app.js";
+import { track, untrack, recordFor } from "./app.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -33,29 +33,33 @@ function ago(date) {
   return days === 1 ? "1 day ago" : `${days} days ago`;
 }
 
+const keyOf = (job) => `${job.company}|${job.title}|${job.location}`.toLowerCase();
+const isDeleted = (job) => hidden.has(job.id) || hidden.has(keyOf(job));
+// Applied jobs are checked off the board; they live under the Applied tab.
+const isOpen = (job) => !isDeleted(job) && (recordFor(job)?.status ?? "Saved") === "Saved";
+
+let lastDeleted;
+const storeDeleted = () => localStorage.setItem(HIDDEN, JSON.stringify([...hidden]));
+
+function remove(job) {
+  hidden.add(job.id).add(keyOf(job));
+  lastDeleted = job;
+  storeDeleted();
+  $("undo").hidden = false;
+  render();
+}
+
 function item(job) {
-  const status = statusOf(job.id);
+  const saved = Boolean(recordFor(job));
   const title = el("div", {}, el("strong", { textContent: job.title }));
   if (isNew(job)) title.append(el("span", { className: "new", textContent: "New" }));
 
-  const apply = el("a", { className: "apply", href: job.link, target: "_blank", rel: job.source === "Remote OK" ? "noopener" : "noopener noreferrer", textContent: "View and apply" });
-  apply.onclick = () => track(job, "Saved");
-
-  const actions = el("div", { className: "actions" }, apply);
-  if (status && status !== "Saved") {
-    actions.append(el("span", { className: "muted", textContent: status }));
-  } else {
-    actions.append(el("button", { type: "button", textContent: "I applied", onclick: () => track(job, "Applied") }));
-    actions.append(el("button", {
-      type: "button",
-      textContent: "Hide",
-      onclick: () => {
-        hidden.add(job.id);
-        localStorage.setItem(HIDDEN, JSON.stringify([...hidden]));
-        render();
-      },
-    }));
-  }
+  const actions = el("div", { className: "actions" },
+    el("a", { className: "apply", href: job.link, target: "_blank", rel: job.source === "Remote OK" ? "noopener" : "noopener noreferrer", textContent: "View" }),
+    el("button", { type: "button", textContent: saved ? "Saved ✓" : "Save", onclick: () => (saved ? untrack(job) : track(job, "Saved")) }),
+    el("button", { type: "button", textContent: "I applied", onclick: () => track(job, "Applied") }),
+    el("button", { type: "button", textContent: "Delete", onclick: () => remove(job) }),
+  );
 
   return el(
     "li",
@@ -79,13 +83,13 @@ function render() {
   const where = $("f-where").value;
   const oldest = Date.now() - Number($("f-age").value) * 864e5;
   const jobs = feed.jobs.filter(
-    (j) => !hidden.has(j.id) && (!area || j.area === area) && (!where || j.where === where) && Date.parse(j.posted) >= oldest,
+    (j) => isOpen(j) && (!area || j.area === area) && (!where || j.where === where) && Date.parse(j.posted) >= oldest,
   );
   if ($("f-sort").value === "fit") jobs.sort((a, b) => b.score - a.score);
   $("listings").replaceChildren(...jobs.map(item));
 
   if (!feed.updated) return;
-  $("count-jobs").textContent = feed.jobs.filter((j) => !hidden.has(j.id)).length;
+  $("count-jobs").textContent = feed.jobs.filter(isOpen).length;
   const fresh = jobs.filter(isNew).length;
   $("status").textContent = [
     `${jobs.length} ${jobs.length === 1 ? "job" : "jobs"}`,
@@ -147,5 +151,12 @@ async function load() {
 for (const id of ["f-area", "f-where", "f-age", "f-sort"]) $(id).onchange = render;
 $("refresh").onclick = load;
 document.addEventListener("tracker-change", render);
+$("undo").querySelector("button").onclick = () => {
+  hidden.delete(lastDeleted.id);
+  hidden.delete(keyOf(lastDeleted));
+  storeDeleted();
+  $("undo").hidden = true;
+  render();
+};
 load();
 setInterval(load, 15 * 60 * 1000);

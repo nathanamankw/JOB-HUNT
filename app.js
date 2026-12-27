@@ -1,5 +1,5 @@
 import { GROUPS, BOARDS } from "./searches.js";
-import { STATUSES, clean, withStatus, merge } from "./tracker.js";
+import { STATUSES, clean, withStatus, merge, sameJob } from "./tracker.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -47,6 +47,7 @@ renderPhrases();
 const KEY = "job-hunt:jobs";
 const form = $("add");
 let filter = "All";
+let view = "jobs";
 let jobs = load();
 
 function load() {
@@ -77,6 +78,7 @@ function edit(job) {
   for (const name of ["id", "title", "company", "link", "status", "notes"]) form.elements[name].value = job[name];
   $("save").textContent = "Save changes";
   $("cancel").hidden = false;
+  $("add-box").open = true;
   form.elements.title.focus();
 }
 
@@ -111,32 +113,56 @@ function row(job) {
   );
 }
 
+const applied = () => jobs.filter((j) => j.status !== "Saved");
+
 function render() {
+  const saved = jobs.filter((j) => j.status === "Saved");
+  const list = view === "saved" ? saved : applied();
+
+  $("filters").hidden = view !== "applied";
   $("filters").replaceChildren(
-    ...["All", ...STATUSES].map((name) => {
-      const count = name === "All" ? jobs.length : jobs.filter((j) => j.status === name).length;
+    ...["All", ...STATUSES.filter((s) => s !== "Saved")].map((name) => {
+      const count = name === "All" ? applied().length : jobs.filter((j) => j.status === name).length;
       const button = el("button", { type: "button", textContent: `${name} (${count})`, onclick: () => { filter = name; render(); } });
       button.setAttribute("aria-pressed", String(filter === name));
       return button;
     }),
   );
-  const shown = jobs.filter((j) => filter === "All" || j.status === filter).reverse();
+  const shown = list.filter((j) => view === "saved" || filter === "All" || j.status === filter).reverse();
   $("jobs").replaceChildren(...shown.map(row));
   $("empty").hidden = shown.length > 0;
-  $("count-applied").textContent = jobs.filter((j) => j.applied).length;
+  $("list-title").textContent = view === "saved" ? "Saved" : "Applied";
+  $("count-applied").textContent = $("tab-applied").textContent = applied().length;
+  $("tab-saved").textContent = saved.length;
   document.dispatchEvent(new Event("tracker-change"));
 }
 
-// Used by the job board. A job already tracked keeps its notes and never moves back to "Saved".
+function show(next) {
+  view = next;
+  $("view-jobs").hidden = view !== "jobs";
+  $("view-list").hidden = view === "jobs";
+  for (const tab of document.querySelectorAll("[data-view]")) {
+    if (tab.dataset.view === view) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+  resetForm();
+  form.elements.status.value = view === "applied" ? "Applied" : "Saved";
+  render();
+}
+
+// Used by the job board.
+export const recordFor = (posting) => jobs.find((j) => sameJob(j, posting));
+
 export function track(posting, status) {
-  const old = jobs.find((j) => j.id === posting.id);
-  if (old && (status === "Saved" || old.status !== "Saved")) return;
+  const old = recordFor(posting);
   const job = clean(old || posting);
   const dated = withStatus({ ...job, status }, status, today());
   save(old ? jobs.map((j) => (j.id === old.id ? dated : j)) : [...jobs, dated]);
 }
 
-export const statusOf = (id) => jobs.find((j) => j.id === id)?.status;
+export function untrack(posting) {
+  save(jobs.filter((j) => !sameJob(j, posting)));
+}
 
 form.onsubmit = (event) => {
   event.preventDefault();
@@ -170,4 +196,5 @@ $("import").onchange = async (event) => {
 };
 
 options(form.elements.status, STATUSES);
+for (const tab of document.querySelectorAll("[data-view]")) tab.onclick = () => show(tab.dataset.view);
 render();

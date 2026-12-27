@@ -26,7 +26,7 @@
     </nav>
   </header>
   <main>
-
+    <div id="view-jobs">
     <section>
       <h2>Jobs for you</h2>
       <div class="row">
@@ -55,6 +55,7 @@
         <button type="button" id="refresh">Refresh</button>
       </div>
       <p id="status" class="muted" role="status">Loading jobs…</p>
+      <p id="undo" class="muted" hidden>Job deleted. <button type="button">Undo</button></p>
       <ul id="listings"></ul>
     </section>
 
@@ -73,9 +74,19 @@
       </div>
       <div id="boards" class="boards"></div>
     </details>
+    </div>
 
-    <section>
-      <h2>Applications</h2>
+    <section id="view-list" hidden>
+      <h2 id="list-title">Applied</h2>
+      <div id="filters" class="filters"></div>
+      <table>
+        <thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Applied on</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+      <p id="empty">No jobs here yet.</p>
+
+      <details id="add-box">
+      <summary>Add or edit a job</summary>
       <form id="add" class="row">
         <input type="hidden" name="id">
         <label>Job title <input name="title" required></label>
@@ -86,13 +97,7 @@
         <button id="save">Add job</button>
         <button type="button" id="cancel" hidden>Cancel</button>
       </form>
-
-      <div id="filters" class="filters"></div>
-      <table>
-        <thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Applied</th><th>Notes</th><th></th></tr></thead>
-        <tbody id="jobs"></tbody>
-      </table>
-      <p id="empty">No jobs here yet.</p>
+      </details>
 
       <p class="muted">Jobs are saved in this browser only. Export a backup to keep them or move them to another device.</p>
       <div class="filters">
