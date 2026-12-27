@@ -51,7 +51,11 @@ function remove(job) {
   render();
 }
 
-const experienceOf = (job) => (job.years === null || job.years === undefined ? (job.entry ? "Entry level" : "Experience not stated") : job.years === 0 ? "No experience needed" : `${job.years}+ ${job.years === 1 ? "year" : "years"}`);
+function experienceOf(job) {
+  if (job.years != null) return job.years === 0 ? "No experience needed" : `Asks ${job.years}+ ${job.years === 1 ? "year" : "years"}`;
+  if (job.full) return job.entry ? "Junior title, no years stated" : "No years stated";
+  return job.entry ? "Junior title, years not checked" : "Years not checked: open to confirm";
+}
 const fitsExperience = (job, choice) => choice === "all" || (choice === "confirmed" ? job.entry : !(job.years > 2));
 
 function item(job) {
@@ -119,7 +123,7 @@ function render() {
 }
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
-const CACHE = "job-hunt:feeds3";
+const CACHE = "job-hunt:feeds4";
 // Start from the saved lists so the board is full while the slower feeds are still loading.
 const SAVED = { "/api/jobs": "employers", "/api/adzuna": "adzuna", "/api/jobbank": "jobbank", "/api/workday": "workday" };
 const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: shortlist(snapshot[group]), failed: [] }]));

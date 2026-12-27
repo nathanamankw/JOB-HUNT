@@ -129,3 +129,12 @@ test("years of experience are read from descriptions", () => {
   assert.equal(match({ ...posting, title: "Intermediate Business Analyst" }).years, 3);
   assert.equal(match(match({ ...posting, text: "3 years of experience" })).years, 3);
 });
+
+test("a year in a title is not a sign of an entry role", () => {
+  const title = "Business Analyst, Temporary (until August 2027)";
+  assert.equal(match({ ...posting, title }).entry, false);
+  assert.equal(match({ ...posting, title: "Associate, Risk" }).entry, false);
+  assert.equal(match({ ...posting, title: "Junior Business Analyst" }).entry, true);
+  assert.equal(match({ ...posting, title: "Behaviour Analyst" }), null);
+  assert.equal(match({ ...posting, text: "Five (5) years recent related experience in a consultant position (Essential)" }), null);
+});
