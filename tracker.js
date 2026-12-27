@@ -30,3 +30,9 @@ export function merge(current, incoming) {
   for (const job of incoming.map(clean)) if (job) byId.set(job.id, job);
   return [...byId.values()];
 }
+
+// The same opening can arrive from two sources, so fall back to the link, then company and title.
+export function sameJob(record, posting) {
+  const name = (j) => `${j.company}|${j.title}`.trim().toLowerCase();
+  return record.id === posting.id || Boolean(record.link && record.link === posting.link) || name(record) === name(posting);
+}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
-import { clean, merge, withStatus } from "./tracker.js";
+import { clean, merge, withStatus, sameJob } from "./tracker.js";
 import { match, place, shortlist } from "./lib/match.js";
 import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
 
@@ -80,4 +80,10 @@ test("wider roles match without letting in unrelated ones", () => {
 test("Adzuna locations are shortened", () => {
   assert.equal(adzunaPlace({ area: ["Canada", "Ontario", "Ottawa region"], display_name: "Ottawa, Ottawa region" }), "Ottawa, ON");
   assert.equal(adzunaPlace({ area: ["Canada"], display_name: "Canada" }), "Canada");
+});
+
+test("a tracked job is recognised from another source", () => {
+  const record = { id: "a", link: "https://x.test/1", company: "Acme", title: "Analyst" };
+  assert.ok(sameJob(record, { id: "b", company: "acme", title: "analyst" }));
+  assert.ok(!sameJob(record, { id: "b", link: "https://x.test/2", company: "Acme", title: "Consultant" }));
 });
