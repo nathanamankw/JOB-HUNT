@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { BOARDS, GROUPS } from "./searches.js";
 import { clean, merge, withStatus } from "./tracker.js";
 import { match, place, shortlist } from "./lib/match.js";
+import { workdayDate } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
@@ -53,4 +54,12 @@ test("locations outside Ontario and Canada-eligible remote are dropped", () => {
 test("shortlist drops old and duplicate postings", () => {
   const old = { ...posting, title: "Data Analyst", posted: "2000-01-01" };
   assert.equal(shortlist([posting, { ...posting }, old]).length, 1);
+});
+
+test("Workday ages become dates", () => {
+  const now = Date.parse("2026-01-31T00:00:00Z");
+  assert.equal(workdayDate("Posted Today", now).slice(0, 10), "2026-01-31");
+  assert.equal(workdayDate("Posted 3 Days Ago", now).slice(0, 10), "2026-01-28");
+  assert.equal(workdayDate("Posted 30+ Days Ago", now).slice(0, 10), "2025-12-02");
+  assert.equal(workdayDate("", now), "");
 });

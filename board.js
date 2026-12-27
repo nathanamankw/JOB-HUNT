@@ -38,7 +38,7 @@ function item(job) {
   const title = el("div", {}, el("strong", { textContent: job.title }));
   if (isNew(job)) title.append(el("span", { className: "new", textContent: "New" }));
 
-  const apply = el("a", { className: "apply", href: job.link, target: "_blank", rel: "noopener noreferrer", textContent: "View and apply" });
+  const apply = el("a", { className: "apply", href: job.link, target: "_blank", rel: job.source === "Remote OK" ? "noopener" : "noopener noreferrer", textContent: "View and apply" });
   apply.onclick = () => track(job, "Saved");
 
   const actions = el("div", { className: "actions" }, apply);
