@@ -79,3 +79,4 @@ td button { margin-right: 4px; }
 .tabs button[aria-current="page"] { background: var(--purple); color: var(--on-purple); }
 .tabs span { margin-left: 4px; opacity: 0.8; }
 #add-box { margin: 16px 0; box-shadow: none; }
+#listings li.heading { border: 0; background: none; padding: 10px 2px 0; font-weight: 700; color: var(--accent); }

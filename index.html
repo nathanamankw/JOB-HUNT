@@ -33,9 +33,13 @@
         <label>Area <select id="f-area"></select></label>
         <label>Where
           <select id="f-where">
-            <option value="">Ontario and remote</option>
-            <option value="ontario">Ontario</option>
+            <option value="">Everywhere</option>
+            <option value="top">Ottawa and remote</option>
+            <option value="ottawa">Ottawa</option>
             <option value="remote">Remote (Canada)</option>
+            <option value="ontario">Rest of Ontario</option>
+            <option value="montreal">Montreal</option>
+            <option value="bc">British Columbia</option>
           </select>
         </label>
         <label>Posted
@@ -48,6 +52,7 @@
         </label>
         <label>Sort
           <select id="f-sort">
+            <option value="priority">Ottawa and remote first</option>
             <option value="new">Newest first</option>
             <option value="fit">Best fit first</option>
           </select>
@@ -64,11 +69,20 @@
       <div class="row">
         <label>Area <select id="group"></select></label>
         <label>Search for <select id="phrase"></select></label>
+        <label>Level
+          <select id="level">
+            <option value="boolean">Entry level words</option>
+            <option value="broad">Any level (no senior)</option>
+          </select>
+        </label>
         <label>Or type your own <input id="custom" type="search" placeholder="e.g. new grad analyst"></label>
         <label>Where
           <select id="where">
-            <option value="ontario">Ontario (on-site and hybrid)</option>
+            <option value="ottawa">Ottawa</option>
             <option value="remote">Remote (Canada)</option>
+            <option value="ontario">Ontario</option>
+            <option value="montreal">Montreal</option>
+            <option value="bc">British Columbia</option>
           </select>
         </label>
       </div>

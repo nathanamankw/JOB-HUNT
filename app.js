@@ -20,7 +20,7 @@ function renderBoards() {
       // LinkedIn reads boolean strings, so it searches the whole area unless you pick or type something.
       const phrase = custom || $("phrase").value;
       const all = !custom && $("phrase").selectedIndex === 0;
-      const query = all ? (board.boolean ? group().boolean : group().phrases[0]) : phrase;
+      const query = all ? (board.boolean ? group()[$("level").value] : group().phrases[0]) : phrase;
       return el(
         "a",
         { className: "board", href: board.build(query, $("where").value), target: "_blank", rel: "noopener noreferrer" },
@@ -39,7 +39,7 @@ function renderPhrases() {
 
 options($("group"), GROUPS.map((g) => g.name));
 $("group").onchange = renderPhrases;
-$("phrase").onchange = $("where").onchange = $("custom").oninput = renderBoards;
+$("phrase").onchange = $("where").onchange = $("level").onchange = $("custom").oninput = renderBoards;
 renderPhrases();
 
 // Tracker

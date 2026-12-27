@@ -1,6 +1,6 @@
 // The notice board: loads matched jobs and links each one to the tracker.
 import { track, untrack, recordFor } from "./app.js";
-import { keep } from "./lib/match.js";
+import { keep, shortlist, byPriority, TIERS } from "./lib/match.js";
 import snapshot from "./lib/snapshot.js";
 
 const $ = (id) => document.getElementById(id);
@@ -80,15 +80,28 @@ function item(job) {
   );
 }
 
+const HEADINGS = ["Ottawa and remote (Canada)", "Rest of Ontario", "Montreal and British Columbia"];
+
+function withHeadings(jobs) {
+  return jobs.flatMap((job, i) => {
+    const tier = TIERS[job.where];
+    if (i && TIERS[jobs[i - 1].where] === tier) return [item(job)];
+    const count = jobs.filter((j) => TIERS[j.where] === tier).length;
+    return [el("li", { className: "heading", textContent: `${HEADINGS[tier]} (${count})` }), item(job)];
+  });
+}
+
 function render() {
   const area = $("f-area").value;
   const where = $("f-where").value;
   const oldest = Date.now() - Number($("f-age").value) * 864e5;
   const jobs = feed.jobs.filter(
-    (j) => isOpen(j) && (!area || j.area === area) && (!where || j.where === where) && Date.parse(j.posted) >= oldest,
+    (j) => isOpen(j) && (!area || j.area === area) && (!where || (where === "top" ? TIERS[j.where] === 0 : j.where === where)) && Date.parse(j.posted) >= oldest,
   );
-  if ($("f-sort").value === "fit") jobs.sort((a, b) => b.score - a.score);
-  $("listings").replaceChildren(...jobs.map(item));
+  const sort = $("f-sort").value;
+  if (sort === "priority") jobs.sort(byPriority);
+  if (sort === "fit") jobs.sort((a, b) => b.score - a.score || byPriority(a, b));
+  $("listings").replaceChildren(...(sort === "priority" ? withHeadings(jobs) : jobs.map(item)));
 
   if (!feed.jobs.length) return;
   $("count-jobs").textContent = feed.jobs.filter(isOpen).length;
@@ -103,10 +116,10 @@ function render() {
 }
 
 const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday", "/api/jooble"];
-const CACHE = "job-hunt:feeds";
+const CACHE = "job-hunt:feeds2";
 // Start from the saved lists so the board is full while the slower feeds are still loading.
 const SAVED = { "/api/jobs": "employers", "/api/adzuna": "adzuna", "/api/jobbank": "jobbank", "/api/workday": "workday" };
-const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: snapshot[group], failed: [] }]));
+const results = new Map(Object.entries(SAVED).map(([url, group]) => [url, { jobs: shortlist(snapshot[group]), failed: [] }]));
 for (const [url, result] of read(CACHE)) results.set(url, result);
 const recent = (job) => Date.now() - Date.parse(job.posted) < 45 * 864e5;
 

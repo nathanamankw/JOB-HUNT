@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOARDS, GROUPS } from "./searches.js";
+import { BOARDS, GROUPS, PLACES } from "./searches.js";
 import { clean, merge, withStatus, sameJob } from "./tracker.js";
-import { match, place, shortlist, keep } from "./lib/match.js";
+import { match, place, shortlist, keep, byPriority } from "./lib/match.js";
 import { workdayDate, parseJobBank, adzunaPlace } from "./lib/sources.js";
 
 test("every board builds an https link that carries the query", () => {
   for (const board of BOARDS)
-    for (const where of ["ontario", "remote"]) {
+    for (const where of Object.keys(PLACES)) {
       const link = new URL(board.build(GROUPS[0].boolean, where));
       assert.equal(link.protocol, "https:");
       assert.ok([...link.searchParams.values()].some((v) => v.startsWith(GROUPS[0].boolean)), board.name);
@@ -37,7 +37,7 @@ test("import updates by id without removing anything", () => {
 const posting = { title: "Junior Risk Analyst", company: "Acme", location: "Toronto, ON", link: "https://x.test/1", posted: new Date().toISOString() };
 
 test("matching keeps entry roles in Ontario or remote Canada", () => {
-  assert.equal(match(posting).area, "Cyber and risk");
+  assert.equal(match(posting).area, "Risk, compliance and audit");
   assert.equal(match({ ...posting, title: "Data Analyst", location: "Remote - Canada" }).where, "remote");
   for (const title of ["Senior Data Analyst", "Business Analyst II", "Risk Manager", "Data Analyst Intern", "Account Executive"])
     assert.equal(match({ ...posting, title }), null, title);
@@ -47,7 +47,7 @@ test("locations outside Ontario and Canada-eligible remote are dropped", () => {
   assert.equal(place("Ontario, CA"), null);
   assert.equal(place("London, UK"), null);
   assert.equal(place("Remote - US", true), null);
-  assert.equal(place("Vancouver, Canada"), null);
+  assert.equal(place("Calgary, AB"), null);
   assert.equal(place("Canada"), "remote");
 });
 
@@ -92,4 +92,24 @@ test("a failed refresh does not shrink the list", () => {
   const before = [{ id: "1" }, { id: "2" }];
   assert.deepEqual(keep(before, [], false).map((j) => j.id), ["1", "2"]);
   assert.deepEqual(keep(before, [{ id: "3" }], true).map((j) => j.id), ["3"]);
+});
+
+test("locations are ranked Ottawa and remote, then Ontario, then Montreal and BC", () => {
+  assert.equal(place("Kanata, ON"), "ottawa");
+  assert.equal(place("Toronto, ON; Remote (Canada)"), "remote");
+  assert.equal(place("Toronto, ON"), "ontario");
+  assert.equal(place("Montréal, QC"), "montreal");
+  assert.equal(place("Vancouver, BC"), "bc");
+  assert.equal(place("Vancouver, WA"), null);
+  const jobs = shortlist(["Vancouver, BC", "Toronto, ON", "Ottawa, ON"].map((location, i) => ({ ...posting, location, link: `https://x.test/${i}` })));
+  assert.deepEqual(jobs.sort(byPriority).map((j) => j.where), ["ottawa", "ontario", "bc"]);
+});
+
+test("the wider field and role lists match, senior and 5+ year roles do not", () => {
+  for (const title of ["SOC Analyst", "Privacy Officer", "Project Management Office Coordinator", "ServiceNow Developer", "Scrum Master", "Management Trainee", "Treasury Analyst", "UAT Tester", "Identity and Access Management Analyst"])
+    assert.ok(match({ ...posting, title }), title);
+  for (const title of ["Project Manager", "Security Officer", "Data Entry Clerk", "Civil Engineer", "Software Sales Representative"])
+    assert.equal(match({ ...posting, title }), null, title);
+  assert.equal(match({ ...posting, text: "Requires 7+ years of relevant experience." }), null);
+  assert.ok(match({ ...posting, text: "We have served clients for 10 years. 1-3 years of experience." }));
 });
