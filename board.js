@@ -95,7 +95,7 @@ function render() {
   ].filter(Boolean).join(" · ");
 }
 
-const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank"];
+const FEEDS = ["/api/jobs", "/api/adzuna", "/api/jobbank", "/api/workday"];
 const results = new Map();
 
 // Feeds arrive at different speeds, so the board redraws as each one lands.

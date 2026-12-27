@@ -4,8 +4,9 @@ import { readFile } from "node:fs/promises";
 import jobs from "./api/jobs.js";
 import adzuna from "./api/adzuna.js";
 import jobbank from "./api/jobbank.js";
+import workday from "./api/workday.js";
 
-const api = { "/api/jobs": jobs, "/api/adzuna": adzuna, "/api/jobbank": jobbank };
+const api = { "/api/jobs": jobs, "/api/adzuna": adzuna, "/api/jobbank": jobbank, "/api/workday": workday };
 
 const types = { html: "text/html", js: "text/javascript", css: "text/css" };
 
