@@ -1,0 +1,9 @@
+# Personal documents stay local
+*.pdf
+
+.DS_Store
+node_modules/
+.next/
+.env*
+.vercel
+.claude/

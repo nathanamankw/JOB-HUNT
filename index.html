@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Job Hunt</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Job Hunt</h1>
+
+    <section>
+      <h2>Search</h2>
+      <div class="row">
+        <label>Area <select id="group"></select></label>
+        <label>Search for <select id="phrase"></select></label>
+        <label>Or type your own <input id="custom" type="search" placeholder="e.g. new grad analyst"></label>
+        <label>Where
+          <select id="where">
+            <option value="ontario">Ontario (on-site and hybrid)</option>
+            <option value="remote">Remote (Canada)</option>
+          </select>
+        </label>
+      </div>
+      <div id="boards" class="boards"></div>
+    </section>
+
+    <section>
+      <h2>Applications</h2>
+      <form id="add" class="row">
+        <input type="hidden" name="id">
+        <label>Job title <input name="title" required></label>
+        <label>Company <input name="company" required></label>
+        <label>Link <input name="link" type="url" placeholder="https://"></label>
+        <label>Status <select name="status"></select></label>
+        <label class="wide">Notes <input name="notes"></label>
+        <button id="save">Add job</button>
+        <button type="button" id="cancel" hidden>Cancel</button>
+      </form>
+
+      <div id="filters" class="filters"></div>
+      <table>
+        <thead><tr><th>Job</th><th>Company</th><th>Status</th><th>Applied</th><th>Notes</th><th></th></tr></thead>
+        <tbody id="jobs"></tbody>
+      </table>
+      <p id="empty">No jobs here yet.</p>
+
+      <p class="muted">Jobs are saved in this browser only. Export a backup to keep them or move them to another device.</p>
+      <div class="filters">
+        <button type="button" id="export">Export backup</button>
+        <label class="file">Import backup <input type="file" id="import" accept="application/json"></label>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
